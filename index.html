@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mind Mapping Workspace</title>
+<style>
+body {
+  margin:0;
+  font-family: Arial, sans-serif;
+  background:#0f0f0f;
+  color:white;
+  overflow:hidden;
+}
+
+#toolbar {
+  position:fixed;
+  top:10px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#1c1c1c;
+  padding:10px 20px;
+  border-radius:10px;
+  display:flex;
+  gap:10px;
+  z-index:10;
+}
+
+button {
+  padding:8px 12px;
+  border:none;
+  border-radius:6px;
+  background:#e50914;
+  color:white;
+  cursor:pointer;
+}
+
+#canvas {
+  width:100vw;
+  height:100vh;
+  position:relative;
+}
+
+.node {
+  position:absolute;
+  min-width:120px;
+  padding:10px;
+  background:#222;
+  border-radius:10px;
+  cursor:grab;
+  text-align:center;
+}
+
+.node input {
+  background:transparent;
+  border:none;
+  color:white;
+  text-align:center;
+  width:100%;
+}
+
+svg {
+  position:absolute;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+}
+
+line {
+  stroke:white;
+  stroke-width:2;
+}
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <button onclick="addNode()">Add Node</button>
+  <button onclick="connectMode=true">Connect</button>
+</div>
+
+<div id="canvas"></div>
+<svg id="lines"></svg>
+
+<script>
+let canvas = document.getElementById('canvas');
+let svg = document.getElementById('lines');
+let nodes = [];
+let connections = [];
+let connectMode = false;
+let selectedNode = null;
+
+function addNode(x=200,y=200){
+  let node = document.createElement('div');
+  node.className='node';
+  node.style.left=x+'px';
+  node.style.top=y+'px';
+
+  let input = document.createElement('input');
+  input.value='Idea';
+  node.appendChild(input);
+
+  canvas.appendChild(node);
+  nodes.push(node);
+
+  node.onmousedown = drag;
+
+  node.onclick = ()=>{
+    if(connectMode){
+      if(!selectedNode){
+        selectedNode = node;
+      } else {
+        connections.push([selectedNode,node]);
+        drawLine(selectedNode,node);
+        selectedNode=null;
+        connectMode=false;
+      }
+    }
+  }
+}
+
+function drag(e){
+  let node = e.target.closest('.node');
+  let offsetX = e.clientX - node.offsetLeft;
+  let offsetY = e.clientY - node.offsetTop;
+
+  function move(e){
+    node.style.left = (e.clientX - offsetX)+'px';
+    node.style.top = (e.clientY - offsetY)+'px';
+    updateLines();
+  }
+
+  document.addEventListener('mousemove', move);
+  document.addEventListener('mouseup', ()=>{
+    document.removeEventListener('mousemove', move);
+  },{once:true});
+}
+
+function drawLine(n1,n2){
+  let line = document.createElementNS('http://www.w3.org/2000/svg','line');
+  svg.appendChild(line);
+  updateLinePosition(line,n1,n2);
+  connections.push({line,n1,n2});
+}
+
+function updateLinePosition(line,n1,n2){
+  let r1 = n1.getBoundingClientRect();
+  let r2 = n2.getBoundingClientRect();
+
+  line.setAttribute('x1', r1.left + r1.width/2);
+  line.setAttribute('y1', r1.top + r1.height/2);
+  line.setAttribute('x2', r2.left + r2.width/2);
+  line.setAttribute('y2', r2.top + r2.height/2);
+}
+
+function updateLines(){
+  connections.forEach(c=>{
+    updateLinePosition(c.line,c.n1,c.n2);
+  });
+}
+
+addNode(300,200);
+</script>
+
+</body>
+</html>
